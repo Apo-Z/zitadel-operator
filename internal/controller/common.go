@@ -44,6 +44,7 @@ const (
 	ReasonProjectNotReady    = "ProjectNotReady"
 	ReasonSecretConflict     = "SecretConflict"
 	ReasonInvalidSpec        = "InvalidSpec"
+	ReasonUserNotFound       = "UserNotFound"
 )
 
 // ClientFactory builds Zitadel API clients for a connection.

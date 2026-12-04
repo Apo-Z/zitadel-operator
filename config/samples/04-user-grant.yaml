@@ -1,0 +1,15 @@
+# Roles of the users on the project of 02-application.yaml.
+apiVersion: zitadel.zitadel-operator.io/v1alpha1
+kind: ZitadelUserGrant
+metadata:
+  name: shop
+  namespace: shop
+spec:
+  projectRef:
+    name: shop
+  users:
+    # Only a verified email address matches.
+    - email: alice@example.com
+      roles: [admin]
+    - username: reporting-bot
+      roles: [customer]

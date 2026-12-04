@@ -18,6 +18,7 @@ type fakeZitadel struct {
 	// noOrgRead simulates a service account without org.read.
 	noOrgRead bool
 	instance  *fakeInstance
+	access    fakeGrants
 }
 
 type fakeProject struct {

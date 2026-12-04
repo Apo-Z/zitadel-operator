@@ -69,34 +69,38 @@ func (r *ZitadelApplicationReconciler) Reconcile(ctx context.Context, req ctrl.R
 	return result, err
 }
 
-// target is where the application lives in Zitadel.
+// target is where an application or a user grant lives in Zitadel.
 type target struct {
 	conn      *zv1.ZitadelConnection
 	orgID     string
 	projectID string
 }
 
+// projectTarget resolves a ready ZitadelProject of the namespace.
+func projectTarget(ctx context.Context, c client.Client, namespace, name string) (*target, error) {
+	var proj zv1.ZitadelProject
+	if err := c.Get(ctx, types.NamespacedName{Namespace: namespace, Name: name}, &proj); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, waitError(ReasonProjectNotReady, "ZitadelProject %q not found", name)
+		}
+		return nil, err
+	}
+	if !proj.DeletionTimestamp.IsZero() {
+		return nil, waitError(ReasonProjectNotReady, "ZitadelProject %q is being deleted", name)
+	}
+	if proj.Status.ProjectID == "" || !meta.IsStatusConditionTrue(proj.Status.Conditions, zv1.ConditionReady) {
+		return nil, waitError(ReasonProjectNotReady, "ZitadelProject %q is not ready yet", name)
+	}
+	conn, err := getConnection(ctx, c, proj.Status.ConnectionName, namespace)
+	if err != nil {
+		return nil, err
+	}
+	return &target{conn: conn, orgID: proj.Status.OrganizationID, projectID: proj.Status.ProjectID}, nil
+}
+
 func (r *ZitadelApplicationReconciler) resolveTarget(ctx context.Context, app *zv1.ZitadelApplication) (*target, error) {
 	if app.Spec.ProjectRef != nil {
-		var proj zv1.ZitadelProject
-		key := types.NamespacedName{Namespace: app.Namespace, Name: app.Spec.ProjectRef.Name}
-		if err := r.Get(ctx, key, &proj); err != nil {
-			if apierrors.IsNotFound(err) {
-				return nil, waitError(ReasonProjectNotReady, "ZitadelProject %q not found", key.Name)
-			}
-			return nil, err
-		}
-		if !proj.DeletionTimestamp.IsZero() {
-			return nil, waitError(ReasonProjectNotReady, "ZitadelProject %q is being deleted", key.Name)
-		}
-		if proj.Status.ProjectID == "" || !meta.IsStatusConditionTrue(proj.Status.Conditions, zv1.ConditionReady) {
-			return nil, waitError(ReasonProjectNotReady, "ZitadelProject %q is not ready yet", key.Name)
-		}
-		conn, err := getConnection(ctx, r.Client, proj.Status.ConnectionName, app.Namespace)
-		if err != nil {
-			return nil, err
-		}
-		return &target{conn: conn, orgID: proj.Status.OrganizationID, projectID: proj.Status.ProjectID}, nil
+		return projectTarget(ctx, r.Client, app.Namespace, app.Spec.ProjectRef.Name)
 	}
 
 	if app.Spec.ConnectionRef == nil || app.Spec.ProjectID == "" {
