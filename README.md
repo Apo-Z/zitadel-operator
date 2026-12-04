@@ -25,6 +25,7 @@ Les identifiants d'administration Zitadel restent dans le namespace de l'opérat
 | `ZitadelConnection` | Cluster | URL de l'instance, identifiants (clé JSON de service account ou PAT), organisation par défaut, namespaces autorisés |
 | `ZitadelProject` | Namespace | Projet Zitadel + rôles + options (role assertion / role check / project check) |
 | `ZitadelApplication` | Namespace | Application `OIDC` (WEB, USER_AGENT, NATIVE) ou `API`, et le Secret généré |
+| `ZitadelUserGrant` | Namespace | Rôles des utilisateurs sur un projet |
 | `ZitadelOrganization` | Cluster | Organisation (et organisation par défaut de l'instance), politiques de mot de passe / verrouillage / connexion, fournisseurs d'identité (Google), actions et leurs déclencheurs |
 | `ZitadelSMTPProvider` | Cluster | Fournisseur e-mail SMTP de l'instance (activé par défaut) |
 
@@ -43,6 +44,35 @@ du chart Zitadel). Exemple : `config/samples/03-organization.yaml`.
   adoptés par la ressource ; les autres sont laissés. Sur un déclencheur, les actions non gérées par
   la ressource sont conservées.
 - `deletionPolicy: Retain` par défaut : supprimer la ressource ne supprime rien dans Zitadel.
+
+### Rôles des utilisateurs
+
+Un `ZitadelUserGrant` donne des rôles d'un `ZitadelProject` du même namespace à des utilisateurs de
+l'organisation du projet ([exemple](config/samples/04-user-grant.yaml)) :
+
+```yaml
+apiVersion: zitadel.zitadel-operator.io/v1alpha1
+kind: ZitadelUserGrant
+metadata:
+  name: shop
+spec:
+  projectRef: {name: shop}
+  users:
+    - email: alice@example.com
+      roles: [admin]
+    - username: reporting-bot
+      roles: [customer]
+```
+
+- Un utilisateur est désigné par `email` **ou** `username`. Seule une adresse **vérifiée** compte :
+  sinon, là où l'inscription est ouverte, n'importe qui pourrait s'inscrire avec l'adresse d'un autre
+  et recevoir ses rôles. Un `username` n'a pas cette garantie : le réserver aux comptes existants.
+- Un utilisateur qui n'existe pas encore n'empêche pas les autres d'avoir leurs rôles : la condition
+  reste `UserNotFound` et il est recherché chaque minute.
+- Les rôles listés remplacent ceux de l'utilisateur sur le projet, même donnés à la main. Retiré de la
+  liste, il perd l'accès. Les utilisateurs jamais listés ne sont pas touchés.
+- Un seul `ZitadelUserGrant` par projet : un second est refusé (`InvalidSpec`).
+- `deletionPolicy: Delete` (défaut) retire les rôles des utilisateurs listés ; `Retain` les laisse.
 
 ### Secret généré
 
@@ -289,7 +319,7 @@ Release : `git tag v0.1.0 && git push --tags` → image `ghcr.io/apo-z/zitadel-o
 api/v1alpha1/              types des CRDs
 cmd/main.go                manager
 internal/zitadel/          client REST + authentification (JWT profile / PAT)
-internal/controller/       réconciliateurs Connection / Project / Application
+internal/controller/       réconciliateurs (un par ressource)
 config/                    CRDs, RBAC, Deployment, exemples (Kustomize)
 charts/zitadel-operator/   chart Helm (CRDs et RBAC synchronisés par `make helm`)
 test/e2e/                  tests end-to-end

@@ -23,6 +23,7 @@ rules:
   - zitadelorganizations
   - zitadelprojects
   - zitadelsmtpproviders
+  - zitadelusergrants
   verbs:
   - get
   - list
@@ -36,6 +37,7 @@ rules:
   - zitadelorganizations/finalizers
   - zitadelprojects/finalizers
   - zitadelsmtpproviders/finalizers
+  - zitadelusergrants/finalizers
   verbs:
   - update
 - apiGroups:
@@ -46,6 +48,7 @@ rules:
   - zitadelorganizations/status
   - zitadelprojects/status
   - zitadelsmtpproviders/status
+  - zitadelusergrants/status
   verbs:
   - get
   - patch

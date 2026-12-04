@@ -93,6 +93,7 @@ type AppKey struct {
 // orgID may be empty to use the organization of the service account.
 type API interface {
 	InstanceAPI
+	UserGrantAPI
 
 	GetMyOrg(ctx context.Context, orgID string) (*Org, error)
 	GetMyUserOrg(ctx context.Context) (string, error)

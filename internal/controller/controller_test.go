@@ -55,7 +55,7 @@ func newEnv(t *testing.T, objs ...client.Object) *env {
 	c := fake.NewClientBuilder().WithScheme(scheme).
 		WithObjects(append(base, objs...)...).
 		WithStatusSubresource(&zv1.ZitadelConnection{}, &zv1.ZitadelProject{}, &zv1.ZitadelApplication{},
-			&zv1.ZitadelOrganization{}, &zv1.ZitadelSMTPProvider{}).
+			&zv1.ZitadelOrganization{}, &zv1.ZitadelSMTPProvider{}, &zv1.ZitadelUserGrant{}).
 		Build()
 	z := newFakeZitadel()
 	e := &env{
@@ -79,6 +79,10 @@ func (e *env) reconcile(r interface {
 		e.t.Fatalf("reconcile %s/%s: %v", namespace, name, err)
 	}
 	return res
+}
+
+func reqFor(name string) ctrl.Request {
+	return ctrl.Request{NamespacedName: client.ObjectKey{Namespace: ns, Name: name}}
 }
 
 func (e *env) get(obj client.Object, namespace, name string) {
