@@ -1,0 +1,33 @@
+# Service account of the orders service, allowed to read the invoices of the
+# billing project.
+apiVersion: zitadel.zitadel-operator.io/v1alpha1
+kind: ZitadelMachineUser
+metadata:
+  name: orders
+  namespace: orders
+spec:
+  connectionRef:
+    name: main
+  description: Orders service
+  # credentials: Key   # a JSON key (JWT profile) instead of a client secret
+  secret:
+    name: orders-svcauth
+    template:
+      ZITADEL_ISSUER: "{{ .Issuer }}"
+      ZITADEL_CLIENT_ID: "{{ .ClientID }}"
+      ZITADEL_CLIENT_SECRET: "{{ .ClientSecret }}"
+    annotations:
+      reloader.stakater.com/match: "true"
+---
+# In the namespace of the billing project: the billing service decides who may call it.
+apiVersion: zitadel.zitadel-operator.io/v1alpha1
+kind: ZitadelUserGrant
+metadata:
+  name: billing
+  namespace: billing
+spec:
+  projectRef:
+    name: billing
+  users:
+    - username: orders
+      roles: [invoices.read]

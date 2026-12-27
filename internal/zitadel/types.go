@@ -94,6 +94,7 @@ type AppKey struct {
 type API interface {
 	InstanceAPI
 	UserGrantAPI
+	MachineUserAPI
 
 	GetMyOrg(ctx context.Context, orgID string) (*Org, error)
 	GetMyUserOrg(ctx context.Context) (string, error)

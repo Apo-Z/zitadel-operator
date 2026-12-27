@@ -26,6 +26,7 @@ Les identifiants d'administration Zitadel restent dans le namespace de l'opérat
 | `ZitadelProject` | Namespace | Projet Zitadel + rôles + options (role assertion / role check / project check) |
 | `ZitadelApplication` | Namespace | Application `OIDC` (WEB, USER_AGENT, NATIVE) ou `API`, et le Secret généré |
 | `ZitadelUserGrant` | Namespace | Rôles des utilisateurs sur un projet |
+| `ZitadelMachineUser` | Namespace | Utilisateur machine (compte de service) et ses identifiants dans un Secret |
 | `ZitadelOrganization` | Cluster | Organisation (et organisation par défaut de l'instance), politiques de mot de passe / verrouillage / connexion, fournisseurs d'identité (Google), actions et leurs déclencheurs |
 | `ZitadelSMTPProvider` | Cluster | Fournisseur e-mail SMTP de l'instance (activé par défaut) |
 
@@ -73,6 +74,46 @@ spec:
   liste, il perd l'accès. Les utilisateurs jamais listés ne sont pas touchés.
 - Un seul `ZitadelUserGrant` par projet : un second est refusé (`InvalidSpec`).
 - `deletionPolicy: Delete` (défaut) retire les rôles des utilisateurs listés ; `Retain` les laisse.
+
+### Utilisateurs machine
+
+Un `ZitadelMachineUser` crée un compte de service dans l'organisation de la connexion et écrit ses
+identifiants dans un Secret de son namespace : un **secret client** (grant `client_credentials`, par
+défaut) ou une **clé JSON** (`credentials: Key`, grant JWT profile). Ses rôles sur un projet se donnent
+avec un `ZitadelUserGrant` (`username`) dans le namespace du projet : c'est le service appelé qui
+décide qui l'appelle ([exemple](config/samples/05-machine-user.yaml)).
+
+```yaml
+apiVersion: zitadel.zitadel-operator.io/v1alpha1
+kind: ZitadelMachineUser
+metadata:
+  name: orders
+spec:
+  connectionRef: {name: main}
+  secret:
+    name: orders-svcauth
+    template:
+      ZITADEL_CLIENT_ID: "{{ .ClientID }}"
+      ZITADEL_CLIENT_SECRET: "{{ .ClientSecret }}"
+```
+
+- `username` vaut `metadata.name` par défaut. C'est aussi le client ID.
+- Un utilisateur existant de même nom n'est **adopté que s'il a été créé pour le même objet** (métadonnée
+  `zitadel-operator.owner` = `<namespace>/<nom>`) : sinon la condition est `UserConflict` et rien n'est
+  touché. Un autre namespace ne peut donc pas reprendre un compte existant (par exemple `iam-admin`) et
+  en régénérer les identifiants. Après une reconstruction du cluster, l'objet recréé retrouve son
+  utilisateur.
+- Les jetons sont des JWT par défaut (`accessTokenType: JWT`), vérifiables sans appeler Zitadel. Pour
+  qu'ils portent les rôles, la demande de jeton doit inclure la portée
+  `urn:zitadel:iam:org:projects:roles` (en plus de `urn:zitadel:iam:org:project:id:<projet>:aud`) : ils
+  sont alors dans la claim `urn:zitadel:iam:org:project:<projet>:roles`.
+- Rotation : annotation `zitadel.zitadel-operator.io/rotate-secret` (nouvelle valeur). L'ancien secret
+  ou l'ancienne clé est révoqué dès que le Secret est écrit, de même que le secret client quand on passe
+  à une clé.
+- Clés par défaut du Secret : `CLIENT_ID`, `CLIENT_SECRET` ou `key.json`, `ISSUER`, `TOKEN_URL`,
+  `USER_ID`, `USERNAME`, `ORGANIZATION_ID` ; champs des templates : `.ClientID .ClientSecret .KeyJSON
+  .Issuer .TokenURL .UserID .Username .OrganizationID`.
+- `deletionPolicy: Delete` (défaut) supprime l'utilisateur de Zitadel ; `Retain` le laisse.
 
 ### Secret généré
 

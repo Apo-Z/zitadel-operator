@@ -45,6 +45,9 @@ const (
 	ReasonSecretConflict     = "SecretConflict"
 	ReasonInvalidSpec        = "InvalidSpec"
 	ReasonUserNotFound       = "UserNotFound"
+	// ReasonUserConflict means the username is taken by a user that the object
+	// may not adopt.
+	ReasonUserConflict = "UserConflict"
 )
 
 // ClientFactory builds Zitadel API clients for a connection.
@@ -151,7 +154,7 @@ func resultFor(conditions *[]metav1.Condition, generation int64, err error, read
 		return ctrl.Result{RequeueAfter: rerr.requeueAfter}, nil
 	}
 	switch reason {
-	case ReasonNamespaceForbidden, ReasonInvalidSpec, ReasonSecretConflict:
+	case ReasonNamespaceForbidden, ReasonInvalidSpec, ReasonSecretConflict, ReasonUserConflict:
 		// Configuration errors: no exponential backoff, a spec change triggers a
 		// new reconciliation anyway.
 		return ctrl.Result{RequeueAfter: time.Minute}, nil

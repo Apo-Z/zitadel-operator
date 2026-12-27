@@ -55,7 +55,7 @@ func newEnv(t *testing.T, objs ...client.Object) *env {
 	c := fake.NewClientBuilder().WithScheme(scheme).
 		WithObjects(append(base, objs...)...).
 		WithStatusSubresource(&zv1.ZitadelConnection{}, &zv1.ZitadelProject{}, &zv1.ZitadelApplication{},
-			&zv1.ZitadelOrganization{}, &zv1.ZitadelSMTPProvider{}, &zv1.ZitadelUserGrant{}).
+			&zv1.ZitadelOrganization{}, &zv1.ZitadelSMTPProvider{}, &zv1.ZitadelUserGrant{}, &zv1.ZitadelMachineUser{}).
 		Build()
 	z := newFakeZitadel()
 	e := &env{

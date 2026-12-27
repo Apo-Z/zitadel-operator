@@ -45,13 +45,19 @@ func renderSecret(tmpl map[string]string, d SecretData) (map[string][]byte, erro
 		}
 		return out, nil
 	}
+	return renderTemplate(tmpl, d)
+}
+
+// renderTemplate renders each template of tmpl with data.
+func renderTemplate(tmpl map[string]string, data any) (map[string][]byte, error) {
+	out := map[string][]byte{}
 	for key, text := range tmpl {
 		t, err := template.New(key).Option("missingkey=error").Parse(text)
 		if err != nil {
 			return nil, fmt.Errorf("parsing template for key %q: %w", key, err)
 		}
 		var buf bytes.Buffer
-		if err := t.Execute(&buf, d); err != nil {
+		if err := t.Execute(&buf, data); err != nil {
 			return nil, fmt.Errorf("rendering template for key %q: %w", key, err)
 		}
 		out[key] = buf.Bytes()
@@ -74,7 +80,12 @@ func configHash(tmpl map[string]string, d SecretData, authMethod, rotate string)
 		AuthMethod string
 		Rotate     string
 	}{maps.Clone(tmpl), d, authMethod, rotate}
-	b, _ := json.Marshal(payload) // maps are marshalled with sorted keys
+	return hashJSON(payload)
+}
+
+// hashJSON hashes the JSON form of v (maps are marshalled with sorted keys).
+func hashJSON(v any) string {
+	b, _ := json.Marshal(v)
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
 }
