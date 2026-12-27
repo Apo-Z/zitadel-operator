@@ -14,6 +14,8 @@ type User struct {
 	// Email and EmailVerified are empty for machine users.
 	Email         string
 	EmailVerified bool
+	// Machine is true for machine users (service accounts).
+	Machine bool
 }
 
 // UserGrant gives a user roles on a project.
@@ -54,6 +56,7 @@ func (c *Client) findUsers(ctx context.Context, orgID string, query map[string]a
 					IsEmailVerified bool   `json:"isEmailVerified"`
 				} `json:"email"`
 			} `json:"human"`
+			Machine *struct{} `json:"machine"`
 		} `json:"result"`
 	}
 	in := map[string]any{"query": map[string]any{"limit": 100}, "queries": []any{query}}
@@ -62,7 +65,8 @@ func (c *Client) findUsers(ctx context.Context, orgID string, query map[string]a
 	}
 	users := make([]User, 0, len(out.Result))
 	for _, u := range out.Result {
-		users = append(users, User{ID: u.ID, Username: u.UserName, Email: u.Human.Email.Email, EmailVerified: u.Human.Email.IsEmailVerified})
+		users = append(users, User{ID: u.ID, Username: u.UserName, Email: u.Human.Email.Email,
+			EmailVerified: u.Human.Email.IsEmailVerified, Machine: u.Machine != nil})
 	}
 	return users, nil
 }

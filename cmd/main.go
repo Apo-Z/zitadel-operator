@@ -89,6 +89,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := (&controller.ZitadelMachineUserReconciler{
+		Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(), Clients: clients,
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "ZitadelMachineUser")
+		os.Exit(1)
+	}
+
 	if err := (&controller.ZitadelOrganizationReconciler{
 		Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(), Clients: clients,
 	}).SetupWithManager(mgr); err != nil {

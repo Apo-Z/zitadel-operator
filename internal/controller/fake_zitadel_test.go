@@ -19,6 +19,7 @@ type fakeZitadel struct {
 	noOrgRead bool
 	instance  *fakeInstance
 	access    fakeGrants
+	machines  map[string]*fakeMachine
 }
 
 type fakeProject struct {

@@ -14,6 +14,7 @@
   - zitadel.zitadel-operator.io
   resources:
   - zitadelapplications
+  - zitadelmachineusers
   - zitadelorganizations
   - zitadelprojects
   - zitadelsmtpproviders
@@ -28,6 +29,7 @@
   - zitadel.zitadel-operator.io
   resources:
   - zitadelapplications/finalizers
+  - zitadelmachineusers/finalizers
   - zitadelorganizations/finalizers
   - zitadelprojects/finalizers
   - zitadelsmtpproviders/finalizers
@@ -39,6 +41,7 @@
   resources:
   - zitadelapplications/status
   - zitadelconnections/status
+  - zitadelmachineusers/status
   - zitadelorganizations/status
   - zitadelprojects/status
   - zitadelsmtpproviders/status
